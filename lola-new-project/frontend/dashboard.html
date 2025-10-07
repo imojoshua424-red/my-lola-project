@@ -1,0 +1,92 @@
+<html>
+<head>
+<title>LOLA POS</title>
+<style>
+body { margin: 20px; background: #f0f8f0; font-family: Arial; }
+.header { background: #2E8B57; color: white; padding: 15px; text-align: center; border-radius: 8px; }
+.card { background: white; padding: 15px; margin: 10px 0; border-radius: 6px; }
+button { background: #2E8B57; color: white; border: none; padding: 10px; margin: 5px; border-radius: 4px; }
+.metrics { display: flex; gap: 10px; margin: 10px 0; }
+.metric { flex: 1; text-align: center; padding: 10px; background: #f8f9fa; border-radius: 5px; }
+.number { font-size: 20px; font-weight: bold; color: #2E8B57; }
+.terminal { padding: 10px; margin: 5px 0; background: #f8f9fa; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="header">
+<h1>LOLA POS Recovery</h1>
+</div>
+
+<div class="metrics">
+<div class="metric"><div class="number" id="contacts">0</div><div>Contacts</div></div>
+<div class="metric"><div class="number" id="terminals">0</div><div>Terminals</div></div>
+</div>
+
+<div class="card">
+<button onclick="uploadCSV()">Upload CSV</button>
+<button onclick="refreshData()">Refresh</button>
+</div>
+
+<div class="card">
+<h3>Terminal Status</h3>
+<div id="terminalsList">Upload CSV first</div>
+</div>
+
+<div id="message" class="card" style="display:none; background:#e8f5e8;"></div>
+
+<script>
+function showMessage(text) {
+document.getElementById('message').innerHTML = text;
+document.getElementById('message').style.display = 'block';
+}
+
+function updateStatus(id, status) {
+fetch('http://localhost:3000/update?id=' + id + '&status=' + status)
+.then(response => response.json())
+.then(data => {
+showMessage(data.message);
+refreshData();
+});
+}
+
+function renderTerminals(terminals) {
+let html = '';
+terminals.forEach(t => {
+html += '<div class="terminal">';
+html += '<strong>' + t.terminal_id + '</strong> - ' + t.customer;
+html += '<br>Status: ' + t.status;
+html += '<br>';
+if (t.status === 'inactive') {
+html += '<button onclick="updateStatus(' + t.id + ', ' + "'contacted'" + ')">Mark Contacted</button>';
+}
+if (t.status === 'contacted') {
+html += '<button onclick="updateStatus(' + t.id + ', ' + "'agreed_return'" + ')">Agreed to Return</button>';
+}
+html += '</div>';
+});
+document.getElementById('terminalsList').innerHTML = html;
+}
+
+function uploadCSV() {
+fetch('http://localhost:3000/upload')
+.then(response => response.json())
+.then(data => {
+showMessage(data.message);
+refreshData();
+});
+}
+
+function refreshData() {
+fetch('http://localhost:3000')
+.then(response => response.json())
+.then(data => {
+document.getElementById('contacts').textContent = data.contacts;
+document.getElementById('terminals').textContent = data.terminals;
+if (data.terminalsDB) renderTerminals(data.terminalsDB);
+});
+}
+
+refreshData();
+</script>
+</body>
+</html> 
